@@ -533,6 +533,22 @@
   .list-category.person .task-list:empty{ display:none; }
   .list-category.person .add-row{ margin:10px 0 0; }
   #karachiListsWrap .collapse-head h2, #packListsWrap .collapse-head h2{ color:var(--accent-dark); }
+  .budget-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .budget-head h2{ margin:0; }
+  .budget-totals{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin:14px 0; }
+  .budget-totals div{ background:var(--accent-soft); border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; }
+  .budget-totals span{ font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .budget-totals strong{ font-size:1rem; color:var(--accent-dark); }
+  .budget-totals .over strong{ color:var(--urgent); }
+  .budget-row{ display:grid; grid-template-columns:1fr 100px 100px auto; gap:8px; align-items:end; padding:10px 0; border-bottom:1px dashed var(--line); }
+  .budget-text{ align-self:center; font-size:.92rem; }
+  .budget-row label{ font-size:.7rem; color:var(--muted); display:flex; flex-direction:column; gap:3px; }
+  .budget-row input{ padding:7px 9px; border-radius:10px; min-width:0; }
+  .budget-add{ margin-top:14px; }
+  @media (max-width:700px){
+    .budget-row{ grid-template-columns:1fr 1fr auto; }
+    .budget-text{ grid-column:1 / -1; }
+  }
   .allowance-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:8px; }
   .allowance{ background:var(--accent-soft); border-radius:14px; padding:12px 14px; font-size:.86rem; color:var(--ink); line-height:1.6; }
   .allowance-who{ font-weight:700; color:var(--accent-dark); font-size:.95rem; margin-bottom:2px; }
@@ -664,7 +680,6 @@
   <button class="nav-btn" data-target="calendar">Calendar</button>
   <button class="nav-btn" data-target="karachi">Karachi Trip</button>
   <button class="nav-btn" data-target="packing">Karachi Packing</button>
-  <button class="nav-btn" data-target="more">More</button>
   <div class="save-status" id="saveStatus"></div>
   <div class="backup-box">
     <p id="backupNote">Everything you type here saves automatically in <strong>this browser only</strong>. Back it up so you don't lose it if you clear your browser or switch devices.</p>
@@ -813,9 +828,9 @@
 
   <section id="karachi">
     <h1>Karachi Trip</h1>
-    <div class="sub">Gift options for everyone in Karachi, and what's been spent on them. Packing is in its own tab, Karachi Packing.</div>
-    <div id="karachiSpendWrap"></div>
+    <div class="sub">Your two weeks in Karachi: what you need to do — tick things off as they're done — and the money for each. Packing is in its own tab, Karachi Packing.</div>
     <div id="karachiListsWrap"></div>
+    <div id="karachiBudgetWrap"></div>
   </section>
 
   <section id="packing">
@@ -831,56 +846,6 @@
     <div id="packListsWrap"></div>
   </section>
 
-  <section id="more">
-    <h1>More</h1>
-    <div class="sub">Keep as many lists as you like, plus an open notes space below.</div>
-
-    <div class="card">
-      <h2>Lists</h2>
-      <div id="moreListsWrap"></div>
-      <div class="add-week-row"><button onclick="showNewListForm()">+ New list</button></div>
-      <div class="new-list-form" id="newListFormCard" style="display:none;">
-        <h2>New list</h2>
-        <div>
-          <label for="newListTitle">List name</label>
-          <input type="text" id="newListTitle" placeholder="e.g. Birthday gift ideas">
-        </div>
-        <div>
-          <label for="newListCategories">Sections within this list (optional, comma-separated — e.g. Kitchen, Bathroom). Leave blank for one simple list.</label>
-          <input type="text" id="newListCategories" placeholder="Optional...">
-        </div>
-        <div class="check-row">
-          <input type="checkbox" id="newListCalBtn">
-          <label for="newListCalBtn" style="margin:0;">Add a "send to Google Calendar" button on each item (handy for task lists)</label>
-        </div>
-        <div class="check-row">
-          <input type="checkbox" id="newListPriceBtn">
-          <label for="newListPriceBtn" style="margin:0;">Add a price field to each item (handy for shopping lists)</label>
-        </div>
-        <div class="form-btns">
-          <button onclick="createNewList()">Create list</button>
-          <button class="btn-secondary" onclick="hideNewListForm()">Cancel</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Notes</h2>
-      <div class="mode-toggle">
-        <button id="moreTypeModeBtn" class="active" onclick="setMoreMode('type')">&#9000; Type</button>
-        <button id="morePenModeBtn" onclick="setMoreMode('pen')">&#9998; Write with pen</button>
-      </div>
-      <textarea id="moreText" placeholder="Anything else goes here..." style="min-height:220px;"></textarea>
-      <div id="moreCanvasWrap">
-        <canvas id="moreCanvas"></canvas>
-        <div class="canvas-tools">
-          <button onclick="clearMoreCanvas()">Clear</button>
-          <button onclick="saveMoreDrawing()">Save Drawing</button>
-        </div>
-      </div>
-      <div id="moreDrawingShown"></div>
-    </div>
-  </section>
 
   <div class="footnote">
     Everything above saves automatically as you type, right here in this browser, with no need to message me. Use "Download backup" regularly. You still also have the <a href="https://docs.google.com/document/d/1j2TDHJaK8Rrv6zQvz-pMpMeZ-ITXBn0B-XUJaKC8Dpg/edit" target="_blank">Google Doc hub</a> as a cross-device backup.
@@ -1129,44 +1094,11 @@
   }
 
   function defaultMoreLists(){
-    return [
-      scheduleListV6(),
-      giftsListV7(),
-      ...karachiListsV8().filter(l => l.sectionLabel === 'person'),
-      ...packListsV9([]),
-      vintedListV10(),
-      {id:newId('list'), title:"Foods Abdullah Likes", calendarButtons:false, categories:[
-        {name:"Breakfast", items:[]}, {name:"Lunch", items:[]}, {name:"Dinner", items:[]}
-      ]},
-      {id:newId('list'), title:"Foods We Usually Eat", calendarButtons:false, categories:[
-        {name:"Breakfast", items:[]}, {name:"Lunch", items:[]}, {name:"Dinner", items:[]}
-      ]},
-      {id:newId('list'), title:"To-Do List", calendarButtons:true, categories:[
-        {name:"", items:[]}
-      ]},
-      {id:newId('list'), title:"Meals For The Neighbour's New Baby", calendarButtons:false, categories:[
-        {name:"", items:[]}
-      ]},
-      {id:newId('list'), title:"Neighbors", calendarButtons:false, categories:[
-        {name:"", items:[]}
-      ]},
-      {id:newId('list'), title:"Things To Buy — Home", calendarButtons:false, priceField:true, categories:[
-        {name:"Kitchen", items:[]}, {name:"Bedroom", items:[]}, {name:"Bathroom", items:[]}, {name:"Living Room", items:[]}
-      ]},
-      {id:newId('list'), title:"Things To Buy — Abdullah", calendarButtons:false, priceField:true, categories:[
-        {name:"", items:[]}
-      ]},
-      {id:newId('list'), title:"Things To Buy — Fatima", calendarButtons:false, priceField:true, categories:[
-        {name:"", items:[]}
-      ]},
-      {id:newId('list'), title:"Things To Buy — Husband", calendarButtons:false, priceField:true, categories:[
-        {name:"", items:[]}
-      ]}
-    ];
+    return [tripTodoListV11(), ...packListsV9([]), vintedListV10()];
   }
   // v2 = added the "Neighbors" list, and made sure every "Things To Buy" list has its price field —
   // both applied once to lists that already existed before those features did.
-  const MORE_LISTS_SEED_VERSION = 10;
+  const MORE_LISTS_SEED_VERSION = 11;
   const PRICE_FIELD_LIST_TITLES = ["Things To Buy — Home", "Things To Buy — Abdullah", "Things To Buy — Fatima", "Things To Buy — Husband"];
   function seedMoreListsV2(merged){
     const hasNeighbors = merged.moreLists.some(l => (l.title||"").trim().toLowerCase() === "neighbors");
@@ -1276,6 +1208,29 @@
       const existing = new Set(cat.items.map(it => (it.text||"").trim().toLowerCase()));
       sec.items.forEach(text=>{ if(!existing.has(text.toLowerCase())) cat.items.push({text, done:false, price:''}); });
     });
+  }
+
+  // v11 = "Things to do in Karachi" at the top of the Karachi Trip tab: her four parlour visits,
+  // each on its own line, and the errands she gave, in sections
+  const TRIP_TODO_TITLE = "Things to do in Karachi";
+  function tripTodoListV11(){
+    const item = text => ({text, done:false, price:''});
+    return {id:newId('list'), title:TRIP_TODO_TITLE, tab:'trip', calendarButtons:false, priceField:false, categories:[
+      {name:"Parlour", items:[
+        item("Parlour visit 1 — facial and treatments"),
+        item("Parlour visit 2 — haircut"),
+        item("Parlour visit 3 — on the Nikah day"),
+        item("Parlour visit 4 — on the Barat day")
+      ]},
+      {name:"Shopping & errands", items:[
+        item("Bacha Party — shoes for Abdullah, clothes for Musa"),
+        item("Tariq Road — give my dress back")
+      ]}
+    ]};
+  }
+  function seedMoreListsV11(merged){
+    if(merged.moreLists.some(l => (l.title || '').trim().toLowerCase() === TRIP_TODO_TITLE.toLowerCase())) return;
+    merged.moreLists.unshift(tripTodoListV11());
   }
 
   // v10 = a "To buy on Vinted" list in the Karachi Packing tab, after the Daraz list, with a price
@@ -1504,7 +1459,7 @@
     });
     return {
       urgent: [], urgentGrocery: [], thingsToDo: [], vintedItems: [], routineWeeks, recurring, toddlerSeedVersion: TODDLER_SEED_VERSION,
-      food, foodSeedVersion: FOOD_SEED_VERSION, foodLikes: defaultFoodLikes(), karachiSpend: defaultKarachiSpend(), prayerSeededWeeks: [], routineCellVersion: ROUTINE_CELL_VERSION,
+      food, foodSeedVersion: FOOD_SEED_VERSION, foodLikes: defaultFoodLikes(), karachiBudget: defaultKarachiBudget(), prayerSeededWeeks: [], routineCellVersion: ROUTINE_CELL_VERSION,
       journal: [], calendarLog: [], more: "", moreDrawing: "", moreLists: defaultMoreLists(), moreListsSeedVersion: MORE_LISTS_SEED_VERSION,
       study: {topics: defaultStudyTopics()}, studySeedVersion: STUDY_SEED_VERSION
     };
@@ -1534,81 +1489,6 @@
       if(!data.thingsToDo.some(it => (it.text||'').trim().toLowerCase() === "call emma's mother")){
         data.thingsToDo.unshift({text: "Call Emma's mother", done: false});
       }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Second batch added 17 Oct 2026 (16:26): juice + winter hat at the end of the grocery list,
-  // Greggs at the top of things to do
-  // Added 21 Oct 2026: Pepsi cans at the end of the urgent grocery list, and Lego for Abdullah in
-  // "Things To Buy — Abdullah" (top of the list, like items she adds herself)
-  // Added 30 Oct 2026: four urgent buys at the top of the urgent grocery list, in the order she
-  // gave them (once per browser, and never twice if one is already there)
-  // Added 1 Nov 2026: the people to buy for in Karachi, in the order she gave them, each as a
-  // person in "Gifts for Karachi" (once per browser; anyone already there isn't added twice)
-  // Added 3 Nov 2026: her husband Faisal in "Gifts To Buy", with Reebok shoes in his size
-  // (once per browser; nothing doubled if he or the shoes are already there)
-  // Added 3 Nov 2026: second gift purchase, a River Island bag (once per browser, and not twice
-  // if it's already in the list)
-  // Added 4 Nov 2026: a Jon Richard jewellery set (once per browser, not twice if already there)
-  // Added 4 Nov 2026: a purple Ted Baker gift set (once per browser, not twice if already there)
-  (function seedTedBakerSetNov4(){
-    const FLAG = STORE_KEY + ':seed-2026-11-04-ted-baker-set';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /ted baker/i.test(pu.text) && pu.amount === 8)){
-        ks.purchases.unshift({id: newId('buy'), text: "Gift set, purple (Ted Baker)", amount: 8, date: "2026-11-04"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  (function seedJonRichardSetNov4(){
-    const FLAG = STORE_KEY + ':seed-2026-11-04-jon-richard-set';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /richard/i.test(pu.text) && pu.amount === 10.54)){
-        ks.purchases.unshift({id: newId('buy'), text: "Jewellery set (Jon Richard)", amount: 10.54, date: "2026-11-04"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  (function seedRiverIslandBagNov3(){
-    const FLAG = STORE_KEY + ':seed-2026-11-03-river-island-bag';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /river island/i.test(pu.text) && pu.amount === 13.49)){
-        ks.purchases.unshift({id: newId('buy'), text: "Bag, white & light brown (River Island)", amount: 13.49, date: "2026-11-03"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  (function seedFaisalShoesNov3(){
-    const FLAG = STORE_KEY + ':seed-2026-11-03-faisal-shoes';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const list = data.moreLists.find(l => !l.tab && (l.title || '').trim().toLowerCase() === GIFTS_LIST_TITLE.toLowerCase());
-      if(!list) return;
-      let person = list.categories.find(c => (c.name || '').trim().toLowerCase() === 'faisal');
-      if(!person){ person = {name: 'Faisal', items: []}; list.categories.push(person); }
-      const gift = 'Reebok shoes — size 7.5 UK';
-      if(!person.items.some(it => (it.text || '').trim().toLowerCase().startsWith('reebok shoes'))){
-        person.items.unshift({text: gift, done: false, price: ''});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  (function seedKarachiNamesNov1(){
-    const FLAG = STORE_KEY + ':seed-2026-11-01-karachi-names';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const list = data.moreLists.find(l => l.tab === 'karachi' && l.sectionLabel === 'person');
-      if(!list) return;
-      const names = ["Abbu", "Ammi", "Noman", "Hamza", "Umer Bhai", "Bhabhi", "Anusha", "Musa", "Aisha",
-        "Margona (Amber Baji's daughter)", "Kashaf (Amber Baji's daughter)", "Mariam (Amber Baji's daughter)"];
-      const have = new Set(list.categories.map(c => (c.name || '').trim().toLowerCase()));
-      names.forEach(name => { if(!have.has(name.toLowerCase())) list.categories.push({name, items: []}); });
       localStorage.setItem(FLAG, '1');
     }catch(e){}
   })();
@@ -1649,265 +1529,29 @@
       localStorage.setItem(FLAG, '1');
     }catch(e){}
   })();
-  // Added 4 Nov 2026: a Next men's jumper for Umer Bhai, and the Jon Richard set marked as for
-  // Ammi. Runs after the other one-time additions, so the set is already there to mark. (Once per browser; the jumper isn't added twice, and a "for" she's set herself is kept)
-  (function seedNextJumperNov4(){
-    const FLAG = STORE_KEY + ':seed-2026-11-04-next-jumper';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /jumper/i.test(pu.text) && pu.amount === 10)){
-        ks.purchases.unshift({id: newId('buy'), text: "Men's jumper, XL (Next)", amount: 10, forWhom: "Umer Bhai", date: "2026-11-04"});
-      }
-      const jewellery = ks.purchases.find(pu => /richard/i.test(pu.text));
-      if(jewellery && !jewellery.forWhom) jewellery.forWhom = "Ammi";
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 7 Nov 2026: a white Ted Baker handbag for Ammi (once per browser, not twice if already there)
-  (function seedTedBakerHandbagNov7(){
-    const FLAG = STORE_KEY + ':seed-2026-11-07-ted-baker-handbag';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /ted baker/i.test(pu.text) && /handbag/i.test(pu.text))){
-        ks.purchases.unshift({id: newId('buy'), text: "Handbag, white (Ted Baker)", amount: 30, forWhom: "Ammi", date: "2026-11-07"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 7 Nov 2026: an M&S Formula facial cream collection box (once per browser, not twice)
-  (function seedMsFormulaBoxNov7(){
-    const FLAG = STORE_KEY + ':seed-2026-11-07-ms-formula-box';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /formula/i.test(pu.text) && pu.amount === 7)){
-        ks.purchases.unshift({id: newId('buy'), text: "Facial cream collection box (M&S Formula)", amount: 7, forWhom: "", date: "2026-11-07"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 7 Nov 2026: a Tommy Hilfiger t-shirt for Noman (once per browser, not twice)
-  (function seedTommyTshirtNov7(){
-    const FLAG = STORE_KEY + ':seed-2026-11-07-tommy-tshirt';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /tommy/i.test(pu.text) && pu.amount === 13)){
-        ks.purchases.unshift({id: newId('buy'), text: "T-shirt (Tommy Hilfiger)", amount: 13, forWhom: "Noman", date: "2026-11-07"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026: a Next "Just Pink" beauty box, ordered (once per browser, not twice)
-  (function seedJustPinkBoxNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-just-pink-box';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /just pink/i.test(pu.text) && pu.amount === 14)){
-        ks.purchases.unshift({id: newId('buy'), text: "Just Pink beauty box (Next) — ordered", amount: 14, forWhom: "", date: "2026-11-08"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026: a Laura Ashley silver watch and a Calvin Klein women's perfume (once per
-  // browser; neither added twice). The Ted Baker t-shirt she also bought waits for its price.
-  (function seedWatchPerfumeNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-watch-perfume';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /laura ashley/i.test(pu.text) && pu.amount === 14)){
-        ks.purchases.unshift({id: newId('buy'), text: "Silver watch (Laura Ashley)", amount: 14, forWhom: "", date: "2026-11-08"});
-      }
-      if(!ks.purchases.some(pu => /calvin klein/i.test(pu.text) && pu.amount === 15)){
-        ks.purchases.unshift({id: newId('buy'), text: "Women's perfume (Calvin Klein)", amount: 15, forWhom: "", date: "2026-11-08"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026: the Ted Baker orange polo shirt (size M) for Umer Bhai (once per browser)
-  (function seedTedBakerPoloNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-ted-baker-polo';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(pu => /ted baker/i.test(pu.text) && /polo|t-shirt/i.test(pu.text))){
-        ks.purchases.unshift({id: newId('buy'), text: "Polo shirt, orange, size M (Ted Baker)", amount: 30, forWhom: "Umer Bhai", date: "2026-11-08"});
-      }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026, from screenshots of her orders: exact prices for five purchases she'd given
-  // rounded (each corrected only while it still has the rounded price, so a price she's changed
-  // herself is kept), and six new purchases (each added once).
-  (function seedOrdersCheckNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-orders-check';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      const fix = (test, oldAmount, newAmount, newText)=>{
-        const pu = ks.purchases.find(p => test(p.text) && p.amount === oldAmount);
-        if(pu){ pu.amount = newAmount; if(newText) pu.text = newText; }
-      };
-      fix(t => /jumper/i.test(t), 10, 9.29);
-      fix(t => /laura ashley/i.test(t), 14, 13.49);
-      fix(t => /calvin klein/i.test(t), 15, 14.54, "Women's perfume, Contradiction 100ml (Calvin Klein)");
-      fix(t => /tommy hilfiger/i.test(t) && /t-shirt/i.test(t), 13, 13.49, "T-shirt, crew neck, XXL (Tommy Hilfiger)");
-      fix(t => /ted baker/i.test(t) && /gift set/i.test(t), 8, 8.44, "Perfume gift set, purple (Ted Baker)");
-      const add = (test, text, amount)=>{
-        if(!ks.purchases.some(p => test(p.text))) ks.purchases.unshift({id: newId('buy'), text, amount, forWhom: "", date: "2026-11-08"});
-      };
-      add(t => /wash bag/i.test(t), "Wash bag (Ted Baker)", 3.71);
-      add(t => /paper bags?/i.test(t), "2 gift bags (Tommy Hilfiger paper bags)", 3.76);
-      add(t => /boss/i.test(t) && /polo/i.test(t), "Men's polo top (Boss)", 18.74);
-      add(t => /boss/i.test(t) && /t-shirt/i.test(t), "T-shirt (Boss)", 17.69);
-      add(t => /summer sun/i.test(t), "Summer Sun perfume (Next)", 7.39);
-      add(t => /tommy girl/i.test(t), "Tommy Girl perfume set", 13.69);
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026, her corrections: the purple Ted Baker gift set (£8) and a Ted Baker perfume
-  // (£8.44) are two separate purchases; who the shirts are for, and their sizes.
-  (function seedGiftCorrectionsNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-gift-corrections';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      const find = test => ks.purchases.find(p => test(p.text));
-      const giftSet = find(t => /ted baker/i.test(t) && /gift set/i.test(t));
-      if(giftSet && giftSet.amount === 8.44){ giftSet.amount = 8; giftSet.text = "Gift set, purple (Ted Baker)"; }
-      if(!ks.purchases.some(p => /ted baker/i.test(p.text) && /perfume/i.test(p.text) && !/gift set/i.test(p.text))){
-        const at = ks.purchases.indexOf(giftSet);
-        const perfume = {id: newId('buy'), text: "Perfume (Ted Baker)", amount: 8.44, forWhom: "", date: "2026-11-08"};
-        if(at === -1) ks.purchases.unshift(perfume); else ks.purchases.splice(at, 0, perfume);
-      }
-      const set = (test, changes)=>{ const p = find(test); if(p) Object.assign(p, changes); };
-      set(t => /tommy hilfiger/i.test(t) && /t-shirt/i.test(t), {forWhom: "Hamza"});
-      set(t => /boss/i.test(t) && /t-shirt/i.test(t), {text: "T-shirt, XXL (Boss)", forWhom: "Hamza"});
-      set(t => /boss/i.test(t) && /polo/i.test(t), {text: "Men's polo top, size M (Boss)", forWhom: "Noman"});
-      set(t => /ted baker/i.test(t) && /polo/i.test(t), {text: "Polo shirt, orange, size XL (Ted Baker)", forWhom: "Umer Bhai"});
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026: the Ted Baker wash bag was for herself, so it comes off the gift list; who
-  // the rest are for, including Usman Bhai's wife, who joins the Karachi gift list.
-  (function seedGiftAssignmentsNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-gift-assignments';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      ks.purchases = ks.purchases.filter(p => !(/wash bag/i.test(p.text) && /ted baker/i.test(p.text) && p.amount === 3.71));
-      const people = data.moreLists.find(l => l.tab === 'karachi' && l.sectionLabel === 'person');
-      const newPerson = "Usman Bhai's wife";
-      if(people && !people.categories.some(c => (c.name || '').trim().toLowerCase() === newPerson.toLowerCase())){
-        people.categories.push({name: newPerson, items: []});
-      }
-      const assign = (test, who)=>{ const p = ks.purchases.find(x => test(x.text)); if(p) p.forWhom = who; };
-      assign(t => /tommy girl/i.test(t), "Mariam (Amber Baji's daughter)");
-      assign(t => /summer sun/i.test(t), "Ammi");
-      assign(t => /calvin klein/i.test(t), "Aisha");
-      assign(t => /laura ashley/i.test(t), newPerson);
-      assign(t => /^perfume \(ted baker\)/i.test(t), "Ammi");
-      assign(t => /ted baker/i.test(t) && /gift set/i.test(t), "Anusha");
-      assign(t => /missguided/i.test(t), "Kashaf (Amber Baji's daughter)");
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 8 Nov 2026: Amma (not Ammi) joins the Karachi gift list and the Ted Baker perfume is
-  // hers; perfumes still to buy for Abbu (about £50) and Umer Bhai (about £30–40) go in as gift
-  // options under their names, not as spending, until they're bought.
-  (function seedAmmaAndPerfumesNov8(){
-    const FLAG = STORE_KEY + ':seed-2026-11-08-amma-perfumes';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const people = data.moreLists.find(l => l.tab === 'karachi' && l.sectionLabel === 'person');
-      if(people){
-        const person = name => {
-          let c = people.categories.find(x => (x.name || '').trim().toLowerCase() === name.toLowerCase());
-          if(!c){ c = {name, items: []}; people.categories.push(c); }
-          return c;
-        };
-        person("Amma");
-        const toBuy = (name, text, price)=>{
-          const c = person(name);
-          if(!c.items.some(it => /perfume/i.test(it.text || ''))) c.items.unshift({text, done: false, price});
-        };
-        toBuy("Abbu", "Perfume (still to buy)", "£50");
-        toBuy("Umer Bhai", "Perfume (still to buy)", "£30–40");
-      }
-      const tbPerfume = data.karachiSpend.purchases.find(p => /^perfume \(ted baker\)/i.test(p.text));
-      if(tbPerfume && (!tbPerfume.forWhom || tbPerfume.forWhom === "Ammi")) tbPerfume.forWhom = "Amma";
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 17 Nov 2026: Umer Bhai's Gucci perfume (£25), which also ticks off the perfume still to
-  // buy for him, and a women's Hugo Boss perfume (£14). Each added once, and not if she's
-  // already typed it in herself.
-  (function seedGucciHugoBossNov17(){
-    const FLAG = STORE_KEY + ':seed-2026-11-17-gucci-hugo-boss';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const ks = data.karachiSpend;
-      if(!ks.purchases.some(p => /gucci/i.test(p.text))){
-        ks.purchases.unshift({id: newId('buy'), text: "Perfume (Gucci)", amount: 25, forWhom: "Umer Bhai", date: "2026-11-17"});
-      }
-      if(!ks.purchases.some(p => /boss/i.test(p.text) && /perfume/i.test(p.text))){
-        ks.purchases.unshift({id: newId('buy'), text: "Women's perfume (Hugo Boss)", amount: 14, forWhom: "", date: "2026-11-17"});
-      }
-      const people = data.moreLists.find(l => l.tab === 'karachi' && l.sectionLabel === 'person');
-      const umer = people && people.categories.find(c => (c.name || '').trim().toLowerCase() === 'umer bhai');
-      const toBuy = umer && umer.items.find(it => /perfume \(still to buy\)/i.test(it.text || ''));
-      if(toBuy){ toBuy.text = "Perfume — bought: Gucci"; toBuy.price = "£25"; toBuy.done = true; }
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
-  // Added 17 Nov 2026: there are just two Mariams — "Mariam" (her sister, which the old
-  // "Mariam (Amber Baji's daughter)" entry becomes, keeping its gifts) and "Mariam (Umer Bhai's
-  // wife)", who gets the Hugo Boss perfume. Abbu's perfume to buy is now about £45, and Medicube
-  // serum & cream (about £35) is still to buy for her sister.
-  (function seedTwoMariamsNov17(){
-    const FLAG = STORE_KEY + ':seed-2026-11-17-two-mariams';
-    try{
-      if(localStorage.getItem(FLAG)) return;
-      const OLD = "Mariam (Amber Baji's daughter)", SISTER = "Mariam", WIFE = "Mariam (Umer Bhai's wife)";
-      const ks = data.karachiSpend;
-      const people = data.moreLists.find(l => l.tab === 'karachi' && l.sectionLabel === 'person');
-      if(people){
-        const find = name => people.categories.find(c => (c.name || '').trim().toLowerCase() === name.toLowerCase());
-        const old = find(OLD);
-        let sister = find(SISTER);
-        if(old && sister){ sister.items = sister.items.concat(old.items); people.categories.splice(people.categories.indexOf(old), 1); }
-        else if(old){ old.name = SISTER; sister = old; }
-        if(!sister){ sister = {name: SISTER, items: []}; people.categories.push(sister); }
-        let wife = find(WIFE);
-        if(!wife){ wife = {name: WIFE, items: []}; people.categories.splice(people.categories.indexOf(sister) + 1, 0, wife); }
-        if(!sister.items.some(it => /medicube/i.test(it.text || ''))){
-          sister.items.unshift({text: "Medicube serum & cream (still to buy)", done: false, price: "£35"});
-        }
-        const abbu = find("Abbu");
-        if(abbu){
-          const toBuy = abbu.items.find(it => /perfume/i.test(it.text || '') && !it.done);
-          if(toBuy){ toBuy.text = "Perfume (seen one, not bought yet)"; toBuy.price = "£45"; }
-          else abbu.items.unshift({text: "Perfume (seen one, not bought yet)", done: false, price: "£45"});
-        }
-      }
-      ks.purchases.forEach(p => { if(p.forWhom === OLD) p.forWhom = SISTER; });
-      const hugo = ks.purchases.find(p => /hugo boss/i.test(p.text));
-      if(hugo) hugo.forWhom = WIFE;
-      localStorage.setItem(FLAG, '1');
-    }catch(e){}
-  })();
   writeNow(); // straight away at start-up, so the storage meter shows at once
 
   function load(){
     try{
       const raw = localStorage.getItem(STORE_KEY);
       if(!raw) return defaultData();
-      return normalizeSaved(JSON.parse(raw));
+      const saved = JSON.parse(raw);
+      archiveDeletedSections(saved);
+      return normalizeSaved(saved);
     }catch(e){ return defaultData(); }
+  }
+  // On 14 Dec 2026 the More tab and the Karachi gifts (gift lists and gift spending) were deleted.
+  // A copy of them is kept once, in its own storage key and out of sight, in case any of it is
+  // wanted back.
+  function archiveDeletedSections(saved){
+    const KEY = STORE_KEY + ':archive-2026-12-14';
+    try{
+      if(localStorage.getItem(KEY)) return;
+      const lists = Array.isArray(saved.moreLists) ? saved.moreLists.filter(l => l && l.tab !== 'pack') : [];
+      if(!lists.length && !saved.karachiSpend && !saved.more && !saved.moreDrawing) return;
+      localStorage.setItem(KEY, JSON.stringify({moreLists: lists, karachiSpend: saved.karachiSpend || null,
+        more: saved.more || '', moreDrawing: saved.moreDrawing || ''}));
+    }catch(e){}
   }
   // Turns saved data (from this browser, a backup file, or another device via sync) into the
   // current shape: fills anything missing, drops anything unsafe, runs the one-time upgrades.
@@ -1930,8 +1574,6 @@
       }).filter(e => e.image !== '');
     }
     if(Array.isArray(saved.calendarLog)) merged.calendarLog = saved.calendarLog;
-    if(typeof saved.more === "string") merged.more = saved.more;
-    if(typeof saved.moreDrawing === "string") merged.moreDrawing = safeImage(saved.moreDrawing);
     if(saved.recurring && typeof saved.recurring === "object"){
       DAYS.forEach(d=>{
         const rec = saved.recurring[d];
@@ -2003,15 +1645,13 @@
       });
     }
     merged.foodSeedVersion = FOOD_SEED_VERSION;
-    if(saved.karachiSpend && typeof saved.karachiSpend === 'object'){
-      const ks = saved.karachiSpend;
-      merged.karachiSpend = {
-        budget: Number(ks.budget) > 0 ? Number(ks.budget) : 200,
-        purchases: (Array.isArray(ks.purchases) ? ks.purchases : [])
-          .filter(pu => pu && typeof pu.text === 'string' && isFinite(Number(pu.amount)))
-          .map(pu => ({id: safeId(pu.id, 'buy'), text: pu.text, amount: Math.round(Number(pu.amount) * 100) / 100,
-            forWhom: typeof pu.forWhom === 'string' ? pu.forWhom : '',
-            date: (typeof pu.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(pu.date)) ? pu.date : ''}))
+    if(saved.karachiBudget && typeof saved.karachiBudget === 'object'){
+      const kb = saved.karachiBudget;
+      const amount = v => (v === null || v === undefined || v === '' || !isFinite(Number(v))) ? null : Math.round(Number(v) * 100) / 100;
+      merged.karachiBudget = {
+        currency: kb.currency === '£' ? '£' : 'Rs',
+        rows: (Array.isArray(kb.rows) ? kb.rows : []).filter(r => r && typeof r.text === 'string')
+          .map(r => ({id: safeId(r.id, 'cost'), text: r.text, planned: amount(r.planned), spent: amount(r.spent)}))
       };
     }
     if(Array.isArray(saved.foodLikes)){
@@ -2034,7 +1674,7 @@
         id: safeId(l.id, 'list'),
         title: l.title,
         calendarButtons: !!l.calendarButtons,
-        tab: (l.tab === 'karachi' || l.tab === 'pack') ? l.tab : '',
+        tab: ['trip', 'pack', 'karachi'].includes(l.tab) ? l.tab : '', // 'karachi' lists only until the upgrades below have run
         priceField: !!l.priceField,
         sectionLabel: l.sectionLabel === 'person' ? 'person' : '',
         categories: (Array.isArray(l.categories) && (l.categories.length || l.sectionLabel === 'person') ? l.categories : [{name:'', items:[]}]).map(c => ({
@@ -2071,6 +1711,12 @@
     if(priorMoreListsSeed < 10){
       seedMoreListsV10(merged);
     }
+    if(priorMoreListsSeed < 11){
+      seedMoreListsV11(merged);
+    }
+    // the More tab and the Karachi gift lists were deleted on 14 Dec 2026: only the Karachi
+    // trip's own lists are kept (the older upgrades above can still add the others to old data)
+    merged.moreLists = merged.moreLists.filter(l => l.tab === 'trip' || l.tab === 'pack');
     merged.moreListsSeedVersion = MORE_LISTS_SEED_VERSION;
     if(saved.study && Array.isArray(saved.study.topics)){
       merged.study.topics = saved.study.topics.filter(t => t && typeof t.title === 'string').map(t => ({
@@ -3198,92 +2844,83 @@
     });
   }
 
-  // Gift spending for the Karachi trip — every purchase with its price, the running total, and
-  // what's left of the budget (£200 unless changed). Starts with the first thing she bought.
-  function defaultKarachiSpend(){
-    return {budget: 200, purchases: [
-      {id: newId('buy'), text: "Small shoulder bag (Missguided)", amount: 5.09, date: "2026-11-03"}
+  // Money to spend in Karachi — one line per thing she'll pay for (each parlour visit, Bacha Party,
+  // gifts there), with what she plans to spend and what she actually spent, and the totals. Amounts
+  // are in rupees unless she switches to pounds.
+  function defaultKarachiBudget(){
+    const row = text => ({id: newId('cost'), text, planned: null, spent: null});
+    return {currency: 'Rs', rows: [
+      row("Parlour visit 1 — facial"),
+      row("Parlour visit 2 — haircut"),
+      row("Parlour visit 3 — Nikah day"),
+      row("Parlour visit 4 — Barat day"),
+      row("Bacha Party — Abdullah's shoes, Musa's clothes"),
+      row("Gifts for people in Karachi")
     ]};
   }
-  function money(n){ return '£' + (Math.round(n * 100) / 100).toFixed(2); }
-  function parseMoney(str){
-    const n = Number(String(str || '').replace(/[£,\s]/g, ''));
-    return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  function parseAmount(str){
+    const n = Number(String(str || '').replace(/[£,\s]|rs\.?/gi, ''));
+    return str !== '' && isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
   }
-  // Who a purchase can be for: everyone in "Gifts for Karachi", plus anyone already picked
-  function karachiPeople(){
-    const list = data.moreLists.find(l => l.tab === 'karachi' && l.sectionLabel === 'person');
-    const names = list ? list.categories.map(c => c.name).filter(Boolean) : [];
-    data.karachiSpend.purchases.forEach(pu => { if(pu.forWhom && !names.includes(pu.forWhom)) names.push(pu.forWhom); });
-    return names;
+  function fmtAmount(n, currency){
+    if(n === null || n === undefined) return '—';
+    return currency === '£' ? '£' + n.toFixed(2) : 'Rs ' + n.toLocaleString('en-GB', {maximumFractionDigits: 2});
   }
-  function forWhomSelect(attrs, current){
-    const people = karachiPeople();
-    return `<select ${attrs}>
-      <option value="">${current ? 'Not decided yet' : 'Who for?'}</option>
-      ${people.map(n => `<option value="${escapeAttr(n)}"${n === current ? ' selected' : ''}>${escapeHtml(n)}</option>`).join('')}
-    </select>`;
-  }
-  function renderKarachiSpend(){
-    const wrap = document.getElementById('karachiSpendWrap');
-    const ks = data.karachiSpend;
-    const perPerson = {};
-    ks.purchases.forEach(pu => { if(pu.forWhom) perPerson[pu.forWhom] = (perPerson[pu.forWhom] || 0) + pu.amount; });
-    const spent = ks.purchases.reduce((sum, pu) => sum + pu.amount, 0);
-    const left = ks.budget - spent;
-    const pct = Math.min(100, Math.round(spent / ks.budget * 100));
-    const over = left < 0;
+  function renderKarachiBudget(){
+    const wrap = document.getElementById('karachiBudgetWrap');
+    const kb = data.karachiBudget;
+    const cur = kb.currency;
+    const planned = kb.rows.reduce((sum, r) => sum + (r.planned || 0), 0);
+    const spent = kb.rows.reduce((sum, r) => sum + (r.spent || 0), 0);
+    const left = planned - spent;
     wrap.innerHTML = `
-      <div class="card spend-card">
-        <h2>Gift spending</h2>
-        <div class="spend-summary${over ? ' over' : ''}">
-          <div><span class="spend-big">${money(spent)}</span> spent of ${money(ks.budget)}</div>
-          <div class="spend-left">${over ? `${money(-left)} over budget` : `${money(left)} left`}</div>
+      <div class="card budget-card">
+        <div class="budget-head">
+          <h2>Money to spend</h2>
+          <span class="cal-seg">
+            <button class="cal-tool${cur === 'Rs' ? ' active' : ''}" data-currency="Rs">Rs</button><button class="cal-tool${cur === '£' ? ' active' : ''}" data-currency="£">£</button>
+          </span>
         </div>
-        <div class="spend-bar${over ? ' over' : ''}"><span style="width:${pct}%"></span></div>
-        ${Object.keys(perPerson).length ? `<div class="spend-people">${Object.keys(perPerson).map(n =>
-          `<span class="spend-person">${escapeHtml(n)}: <strong>${money(perPerson[n])}</strong></span>`).join('')}</div>` : ''}
-        <div class="add-row with-price spend-add">
-          <textarea rows="1" class="list-item-input" id="spendText" placeholder="What did you buy?"></textarea>
-          <input type="text" class="list-item-price-input" id="spendAmount" inputmode="decimal" placeholder="£ amount">
-          ${forWhomSelect('id="spendFor" class="spend-for"', '')}
-          <button id="spendAddBtn">Add</button>
+        <div class="budget-totals">
+          <div><span>Planned</span><strong>${fmtAmount(planned, cur)}</strong></div>
+          <div><span>Spent</span><strong>${fmtAmount(spent, cur)}</strong></div>
+          <div class="${left < 0 ? 'over' : ''}"><span>${left < 0 ? 'Over plan' : 'Left'}</span><strong>${fmtAmount(Math.abs(left), cur)}</strong></div>
         </div>
-        <ul class="task-list spend-list">${ks.purchases.length ? ks.purchases.map((pu, i) => `
-          <li><span class="txt">${escapeHtml(pu.text)}${pu.date ? ` <span class="spend-date">· ${escapeHtml(new Date(pu.date + 'T00:00:00').toLocaleDateString('en-GB', {day:'numeric', month:'short'}))}</span>` : ''}</span>
-            <span class="item-price">${money(pu.amount)}</span>
-            <button class="del" data-spend-del="${i}">Remove</button>
-            <div class="spend-for-row">For: ${forWhomSelect(`class="spend-for" data-spend-for="${i}"`, pu.forWhom)}</div></li>`).join('')
-          : '<li class="empty">Nothing bought yet.</li>'}
-        </ul>
-        <div class="spend-budget">Budget: £<input type="text" id="spendBudget" inputmode="decimal" value="${ks.budget}"></div>
+        <div class="budget-rows">${kb.rows.map((r, i) => `
+          <div class="budget-row">
+            <div class="budget-text">${escapeHtml(r.text)}</div>
+            <label>Plan<input type="text" inputmode="decimal" data-budget-planned="${i}" value="${r.planned === null ? '' : r.planned}" placeholder="${cur}"></label>
+            <label>Spent<input type="text" inputmode="decimal" data-budget-spent="${i}" value="${r.spent === null ? '' : r.spent}" placeholder="${cur}"></label>
+            <button class="del" data-budget-del="${i}">Remove</button>
+          </div>`).join('') || '<p class="empty">Nothing yet.</p>'}
+        </div>
+        <div class="add-row budget-add">
+          <textarea rows="1" class="list-item-input" id="budgetNewText" placeholder="Something else to spend on..."></textarea>
+          <button id="budgetAddBtn">Add</button>
+        </div>
       </div>`;
+    wrap.querySelectorAll('[data-currency]').forEach(btn => btn.addEventListener('click', ()=>{
+      kb.currency = btn.dataset.currency; save(); renderKarachiBudget();
+    }));
+    const onAmount = (attr, field) => wrap.querySelectorAll(`[${attr}]`).forEach(inp => inp.addEventListener('change', ()=>{
+      kb.rows[Number(inp.getAttribute(attr))][field] = parseAmount(inp.value.trim());
+      save(); renderKarachiBudget();
+    }));
+    onAmount('data-budget-planned', 'planned');
+    onAmount('data-budget-spent', 'spent');
+    wrap.querySelectorAll('[data-budget-del]').forEach(btn => btn.addEventListener('click', ()=>{
+      withUndo("Removed", ()=>{ kb.rows.splice(Number(btn.dataset.budgetDel), 1); });
+    }));
     const add = ()=>{
-      const textEl = document.getElementById('spendText'), amountEl = document.getElementById('spendAmount');
-      const text = (textEl.value || '').trim();
-      const amount = parseMoney(amountEl.value);
-      if(!text){ textEl.focus(); return; }
-      if(amount === null){ showToast("Add how much it cost, e.g. 5.09"); amountEl.focus(); return; }
-      ks.purchases.unshift({id: newId('buy'), text, amount, forWhom: document.getElementById('spendFor').value, date: todayISO()});
-      save(); renderKarachiSpend();
-      document.getElementById('spendText').focus({preventScroll: true});
+      const box = document.getElementById('budgetNewText');
+      const text = (box.value || '').trim();
+      if(!text) return;
+      kb.rows.push({id: newId('cost'), text, planned: null, spent: null});
+      save(); renderKarachiBudget();
+      document.getElementById('budgetNewText').focus({preventScroll: true});
     };
-    document.getElementById('spendAddBtn').addEventListener('click', add);
-    ['spendText', 'spendAmount'].forEach(id => document.getElementById(id).addEventListener('keydown', (e)=>{
-      if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); add(); }
-    }));
-    wrap.querySelectorAll('[data-spend-del]').forEach(btn => btn.addEventListener('click', ()=>{
-      withUndo("Purchase removed", ()=>{ ks.purchases.splice(Number(btn.dataset.spendDel), 1); });
-    }));
-    wrap.querySelectorAll('[data-spend-for]').forEach(sel => sel.addEventListener('change', ()=>{
-      ks.purchases[Number(sel.dataset.spendFor)].forWhom = sel.value;
-      save(); renderKarachiSpend();
-    }));
-    document.getElementById('spendBudget').addEventListener('change', (e)=>{
-      const b = parseMoney(e.target.value);
-      if(b !== null){ ks.budget = b; save(); }
-      renderKarachiSpend();
-    });
+    document.getElementById('budgetAddBtn').addEventListener('click', add);
+    document.getElementById('budgetNewText').addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); add(); } });
   }
 
   // What Abdullah likes to eat — two sections at the top of the Food tab, each a simple list with
@@ -3456,7 +3093,6 @@
     return { setup, clear, isBlank, dataUrl };
   }
   const journalCanvasCtl = makeCanvasController('journalCanvas');
-  const moreCanvasCtl = makeCanvasController('moreCanvas');
 
   function clearCanvas(){ journalCanvasCtl.clear(); }
   function addJournalDrawing(){
@@ -3494,39 +3130,6 @@
       if(durationMin <= 0) durationMin = 60;
     }
     openGCal(title, dateObj, start, durationMin);
-  }
-
-  // More
-  const moreEl = document.getElementById('moreText');
-  function renderMore(){
-    moreEl.value = data.more || "";
-    const shown = document.getElementById('moreDrawingShown');
-    shown.innerHTML = data.moreDrawing ? `<img src="${data.moreDrawing}" alt="Handwritten note">` : '';
-  }
-  moreEl.addEventListener('input', ()=>{ data.more = moreEl.value; save(); });
-
-  function setMoreMode(mode){
-    const typeBtn = document.getElementById('moreTypeModeBtn');
-    const penBtn = document.getElementById('morePenModeBtn');
-    const canvasWrap = document.getElementById('moreCanvasWrap');
-    const isPen = mode === 'pen';
-    typeBtn.classList.toggle('active', !isPen);
-    penBtn.classList.toggle('active', isPen);
-    moreEl.style.display = isPen ? 'none' : 'block';
-    canvasWrap.classList.toggle('active', isPen);
-    if(isPen) setTimeout(moreCanvasCtl.setup, 0);
-  }
-  function clearMoreCanvas(){ moreCanvasCtl.clear(); }
-  function saveMoreDrawing(){
-    if(moreCanvasCtl.isBlank()){ alert("Write something first."); return; }
-    const drawing = moreCanvasCtl.dataUrl();
-    moreCanvasCtl.clear();
-    if(data.moreDrawing){
-      withUndo("Drawing replaced", ()=>{ data.moreDrawing = drawing; });
-      return;
-    }
-    data.moreDrawing = drawing;
-    save(); renderMore();
   }
 
   // Study — topics each hold sub-topic notes (e.g. Periodontal Maintenance holds GBT); every
@@ -3868,9 +3471,7 @@
   // Lists live in data.moreLists. Most show in the More tab; ones marked with a tab (the Karachi
   // trip lists) show in that tab instead, and start open there.
   function renderMoreLists(){
-    renderListGroup(document.getElementById('moreListsWrap'), data.moreLists.filter(l => !l.tab),
-      '<p class="empty">No lists yet — add one below.</p>');
-    renderListGroup(document.getElementById('karachiListsWrap'), data.moreLists.filter(l => l.tab === 'karachi'), '');
+    renderListGroup(document.getElementById('karachiListsWrap'), data.moreLists.filter(l => l.tab === 'trip'), '');
     renderListGroup(document.getElementById('packListsWrap'), data.moreLists.filter(l => l.tab === 'pack'), '');
   }
   function renderListGroup(wrap, lists, emptyHtml){
@@ -3897,7 +3498,7 @@
         if(cat.name) bodyHtml += `<div class="section-head"><h3>${isPeople ? '🎁 ' : ''}${escapeHtml(cat.name)}</h3><button class="section-remove" data-remove-section-list="${list.id}" data-remove-section-cat="${ci}" title="Remove ${isPeople ? 'this person' : 'this section'}">Remove</button></div>`;
         const addRow = `
           <div class="add-row${list.priceField ? ' with-price' : ''}">
-            <textarea rows="1" class="list-item-input" data-list="${list.id}" data-cat="${ci}" placeholder="${isPeople ? `${list.tab ? 'Gift option' : 'Gift idea'} for ${escapeAttr(cat.name)}...` : list.tab === 'pack' && /daraz|vinted/i.test(list.title) ? 'Something to buy...' : list.tab ? 'Something to take...' : 'Add an item...'}"></textarea>
+            <textarea rows="1" class="list-item-input" data-list="${list.id}" data-cat="${ci}" placeholder="${isPeople ? `${list.tab ? 'Gift option' : 'Gift idea'} for ${escapeAttr(cat.name)}...` : list.tab === 'trip' ? 'Something to do...' : list.tab === 'pack' && /daraz|vinted/i.test(list.title) ? 'Something to buy...' : list.tab ? 'Something to take...' : 'Add an item...'}"></textarea>
             ${list.priceField ? `<input type="text" class="list-item-price-input" data-list="${list.id}" data-cat="${ci}" placeholder="Price">` : ''}
             <button class="list-item-add-btn" data-list="${list.id}" data-cat="${ci}">Add</button>
             ${isPeople ? `<button class="add-done-btn" data-close-add="1">Done</button>` : ''}
@@ -4110,32 +3711,6 @@
     const box = document.querySelector(`.list-item-input[data-list="${listId}"][data-cat="${ci}"]`);
     if(box) box.focus();
   }
-  function showNewListForm(){
-    document.getElementById('newListFormCard').style.display = 'block';
-    document.getElementById('newListTitle').focus();
-  }
-  function hideNewListForm(){
-    document.getElementById('newListFormCard').style.display = 'none';
-    document.getElementById('newListTitle').value = '';
-    document.getElementById('newListCategories').value = '';
-    document.getElementById('newListCalBtn').checked = false;
-    document.getElementById('newListPriceBtn').checked = false;
-  }
-  function createNewList(){
-    const title = document.getElementById('newListTitle').value.trim();
-    if(!title){ alert("Give the list a name first."); return; }
-    const catsRaw = document.getElementById('newListCategories').value.trim();
-    const calBtn = document.getElementById('newListCalBtn').checked;
-    const priceBtn = document.getElementById('newListPriceBtn').checked;
-    const categories = catsRaw
-      ? catsRaw.split(',').map(s=>s.trim()).filter(Boolean).map(name=>({name, items:[]}))
-      : [{name:'', items:[]}];
-    data.moreLists.push({id:newId('list'), title, calendarButtons:calBtn, priceField:priceBtn, categories});
-    save();
-    hideNewListForm();
-    renderMoreLists();
-  }
-
   function escapeHtml(str){
     const div = document.createElement('div');
     div.textContent = str || "";
@@ -4228,7 +3803,7 @@
   });
 
   function renderAll(){
-    renderUrgent(); renderUrgentGrocery(); renderThingsToDo(); renderVinted(); renderRoutine(); renderFoodLikes(); renderKarachiSpend(); renderFood(); renderJournal(); renderStudy(); renderCalLog(); renderMore(); renderMoreLists();
+    renderUrgent(); renderUrgentGrocery(); renderThingsToDo(); renderVinted(); renderRoutine(); renderFoodLikes(); renderKarachiBudget(); renderFood(); renderJournal(); renderStudy(); renderCalLog(); renderMoreLists();
   }
 
   // Live Google Calendar view — month grid + click-a-day detail, like the Google Calendar app.
