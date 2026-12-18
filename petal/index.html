@@ -679,7 +679,7 @@
   <button class="nav-btn" data-target="study">Study</button>
   <button class="nav-btn" data-target="calendar">Calendar</button>
   <button class="nav-btn" data-target="karachi">Karachi Trip</button>
-  <button class="nav-btn" data-target="packing">Karachi Packing</button>
+  <button class="nav-btn" data-target="packing">Packing to London</button>
   <div class="save-status" id="saveStatus"></div>
   <div class="backup-box">
     <p id="backupNote">Everything you type here saves automatically in <strong>this browser only</strong>. Back it up so you don't lose it if you clear your browser or switch devices.</p>
@@ -828,19 +828,19 @@
 
   <section id="karachi">
     <h1>Karachi Trip</h1>
-    <div class="sub">Your two weeks in Karachi: what you need to do — tick things off as they're done — and the money for each. Packing is in its own tab, Karachi Packing.</div>
+    <div class="sub">Your two weeks in Karachi: what you need to do — tick things off as they're done — and the money for each. Packing is in its own tab, Packing to London.</div>
     <div id="karachiListsWrap"></div>
     <div id="karachiBudgetWrap"></div>
   </section>
 
   <section id="packing">
-    <h1>Karachi Packing</h1>
-    <div class="sub">What to take with you and Abdullah — tick things off as they go in the suitcase — and the things you'll need in Karachi, to order on Daraz from here.</div>
+    <h1>Packing to London</h1>
+    <div class="sub">What to bring back from Karachi to London, sorted into sections — tick things off as they go in the suitcase.</div>
     <div class="card allowance-card">
-      <h2>Luggage allowance</h2>
+      <h2>Luggage allowance — Karachi to London</h2>
       <div class="allowance-grid">
-        <div class="allowance"><div class="allowance-who">Me</div><div><strong>30 kg</strong> checked luggage</div><div><strong>7 kg</strong> hand carry</div></div>
-        <div class="allowance"><div class="allowance-who">Abdullah</div><div><strong>10 kg</strong> checked luggage</div><div><strong>5 kg</strong> hand carry</div></div>
+        <div class="allowance"><div class="allowance-who">Me</div><div><strong>30 kg</strong> checked luggage</div><div><strong>7 kg</strong> + <strong>5 kg</strong> cabin bags — both go in the hold with the checked luggage</div></div>
+        <div class="allowance"><div class="allowance-who">Abdullah</div><div><strong>10 kg</strong> checked luggage</div><div><strong>5 kg</strong> cabin bag — the one bag we keep with us on the plane</div></div>
       </div>
     </div>
     <div id="packListsWrap"></div>
@@ -1094,11 +1094,13 @@
   }
 
   function defaultMoreLists(){
-    return [tripTodoListV11(), ...packListsV9([]), vintedListV10()];
+    const vinted = vintedListV10();
+    vinted.categories[0].items.push({text: PUPPY_PADS, done:false, price:''});
+    return [tripTodoListV11(), londonTakeListV12(), vinted];
   }
   // v2 = added the "Neighbors" list, and made sure every "Things To Buy" list has its price field —
   // both applied once to lists that already existed before those features did.
-  const MORE_LISTS_SEED_VERSION = 11;
+  const MORE_LISTS_SEED_VERSION = 12;
   const PRICE_FIELD_LIST_TITLES = ["Things To Buy — Home", "Things To Buy — Abdullah", "Things To Buy — Fatima", "Things To Buy — Husband"];
   function seedMoreListsV2(merged){
     const hasNeighbors = merged.moreLists.some(l => (l.title||"").trim().toLowerCase() === "neighbors");
@@ -1207,6 +1209,37 @@
       if(!cat){ cat = {name: sec.name, items: []}; list.categories.push(cat); }
       const existing = new Set(cat.items.map(it => (it.text||"").trim().toLowerCase()));
       sec.items.forEach(text=>{ if(!existing.has(text.toLowerCase())) cat.items.push({text, done:false, price:''}); });
+    });
+  }
+
+  // v12 = the trip home. The packing list for going to Karachi and the Daraz list are done with;
+  // "Things to take from Karachi to London" replaces them, in sections, with what she's listed so
+  // far. Puppy pads join the Vinted list, and the money list gets her planned amounts (rupees),
+  // filled in only where a line has no plan yet.
+  const LONDON_TAKE_TITLE = "Things to take from Karachi to London";
+  function londonTakeListV12(){
+    const item = text => ({text, done:false, price:''});
+    return {id:newId('list'), title:LONDON_TAKE_TITLE, tab:'pack', calendarButtons:false, priceField:false, categories:[
+      {name:"Medicines", items:[item("Mefenamic acid"), item("Somo gel — for mouth ulcers")]},
+      {name:"Gifts to take", items:[item("Something for Sana's family"), item("Something for Sana (my friend)"), item("Something for Adil's family")]},
+      {name:"Food", items:[item("Tikka macaroni packets"), item("Crinkle chips (salted)")]}
+    ]};
+  }
+  const PUPPY_PADS = "Puppy pads for Abdullah (potty training)";
+  function seedMoreListsV12(merged){
+    merged.moreLists = merged.moreLists.filter(l => !(l.tab === 'pack' && (/daraz/i.test(l.title || '') || /^things to take with me$/i.test((l.title || '').trim()))));
+    if(!merged.moreLists.some(l => (l.title || '').trim().toLowerCase() === LONDON_TAKE_TITLE.toLowerCase())){
+      const at = merged.moreLists.findIndex(l => l.tab === 'pack');
+      if(at === -1) merged.moreLists.push(londonTakeListV12()); else merged.moreLists.splice(at, 0, londonTakeListV12());
+    }
+    const vinted = merged.moreLists.find(l => (l.title || '').trim().toLowerCase() === VINTED_LIST_TITLE.toLowerCase());
+    if(vinted && !vinted.categories[0].items.some(it => /puppy pads/i.test(it.text || ''))){
+      vinted.categories[0].items.push({text: PUPPY_PADS, done:false, price:''});
+    }
+    const plans = [[/visit 1|facial/i, 5000], [/visit 2|haircut/i, 10000], [/visit 3|nikah/i, 10000], [/visit 4|barat/i, 10000], [/bacha party/i, 10000], [/gifts/i, 20000]];
+    (merged.karachiBudget ? merged.karachiBudget.rows : []).forEach(r=>{
+      const plan = plans.find(([re]) => re.test(r.text));
+      if(plan && r.planned === null) r.planned = plan[1];
     });
   }
 
@@ -1537,6 +1570,7 @@
       if(!raw) return defaultData();
       const saved = JSON.parse(raw);
       archiveDeletedSections(saved);
+      archiveOutboundPacking(saved);
       return normalizeSaved(saved);
     }catch(e){ return defaultData(); }
   }
@@ -1551,6 +1585,17 @@
       if(!lists.length && !saved.karachiSpend && !saved.more && !saved.moreDrawing) return;
       localStorage.setItem(KEY, JSON.stringify({moreLists: lists, karachiSpend: saved.karachiSpend || null,
         more: saved.more || '', moreDrawing: saved.moreDrawing || ''}));
+    }catch(e){}
+  }
+  // On 18 Dec 2026 the packing list for the trip to Karachi and the Daraz list were replaced by the
+  // list for the trip home; a copy of them is kept once, the same way.
+  function archiveOutboundPacking(saved){
+    const KEY = STORE_KEY + ':archive-2026-12-18';
+    try{
+      if(localStorage.getItem(KEY)) return;
+      const lists = Array.isArray(saved.moreLists) ? saved.moreLists.filter(l => l && l.tab === 'pack' &&
+        (/daraz/i.test(l.title || '') || /^things to take with me$/i.test((l.title || '').trim()))) : [];
+      if(lists.length) localStorage.setItem(KEY, JSON.stringify({moreLists: lists}));
     }catch(e){}
   }
   // Turns saved data (from this browser, a backup file, or another device via sync) into the
@@ -1713,6 +1758,9 @@
     }
     if(priorMoreListsSeed < 11){
       seedMoreListsV11(merged);
+    }
+    if(priorMoreListsSeed < 12){
+      seedMoreListsV12(merged);
     }
     // the More tab and the Karachi gift lists were deleted on 14 Dec 2026: only the Karachi
     // trip's own lists are kept (the older upgrades above can still add the others to old data)
@@ -2848,14 +2896,14 @@
   // gifts there), with what she plans to spend and what she actually spent, and the totals. Amounts
   // are in rupees unless she switches to pounds.
   function defaultKarachiBudget(){
-    const row = text => ({id: newId('cost'), text, planned: null, spent: null});
+    const row = (text, planned) => ({id: newId('cost'), text, planned, spent: null});
     return {currency: 'Rs', rows: [
-      row("Parlour visit 1 — facial"),
-      row("Parlour visit 2 — haircut"),
-      row("Parlour visit 3 — Nikah day"),
-      row("Parlour visit 4 — Barat day"),
-      row("Bacha Party — Abdullah's shoes, Musa's clothes"),
-      row("Gifts for people in Karachi")
+      row("Parlour visit 1 — facial", 5000),
+      row("Parlour visit 2 — haircut", 10000),
+      row("Parlour visit 3 — Nikah day", 10000),
+      row("Parlour visit 4 — Barat day", 10000),
+      row("Bacha Party — Abdullah's shoes, Musa's clothes", 10000),
+      row("Gifts for people in Karachi", 20000)
     ]};
   }
   function parseAmount(str){
@@ -3498,7 +3546,7 @@
         if(cat.name) bodyHtml += `<div class="section-head"><h3>${isPeople ? '🎁 ' : ''}${escapeHtml(cat.name)}</h3><button class="section-remove" data-remove-section-list="${list.id}" data-remove-section-cat="${ci}" title="Remove ${isPeople ? 'this person' : 'this section'}">Remove</button></div>`;
         const addRow = `
           <div class="add-row${list.priceField ? ' with-price' : ''}">
-            <textarea rows="1" class="list-item-input" data-list="${list.id}" data-cat="${ci}" placeholder="${isPeople ? `${list.tab ? 'Gift option' : 'Gift idea'} for ${escapeAttr(cat.name)}...` : list.tab === 'trip' ? 'Something to do...' : list.tab === 'pack' && /daraz|vinted/i.test(list.title) ? 'Something to buy...' : list.tab ? 'Something to take...' : 'Add an item...'}"></textarea>
+            <textarea rows="1" class="list-item-input" data-list="${list.id}" data-cat="${ci}" placeholder="${isPeople ? `${list.tab ? 'Gift option' : 'Gift idea'} for ${escapeAttr(cat.name)}...` : list.tab === 'trip' ? 'Something to do...' : list.tab === 'pack' && /vinted/i.test(list.title) ? 'Something to buy...' : list.tab ? 'Something to take...' : 'Add an item...'}"></textarea>
             ${list.priceField ? `<input type="text" class="list-item-price-input" data-list="${list.id}" data-cat="${ci}" placeholder="Price">` : ''}
             <button class="list-item-add-btn" data-list="${list.id}" data-cat="${ci}">Add</button>
             ${isPeople ? `<button class="add-done-btn" data-close-add="1">Done</button>` : ''}
